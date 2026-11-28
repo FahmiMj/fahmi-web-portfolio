@@ -1,0 +1,28 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #200e00;
+  --bg-elev: #2d0b01; /* derived: #5B0203 22% into bg */
+  --line: rgba(237, 231, 199, 0.12);
+  --text: #ede7c7;
+  --muted: #a89f86; /* derived: cream toward bg */
+  --accent: #8a0002;
+  --accent-text: #c07f6d; /* derived: accent 45% + text, for small text (contrast 4.5:1+) */
+  --accent-2: #5b0203;
+
+  --gutter: clamp(4vw, 5vw, 6vw);
+  --shell: 1600px;
+  --radius: 4px;
+  --focus: 2px solid var(--accent);
+}
