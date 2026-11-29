@@ -1,42 +1,67 @@
-import { useRef } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { gsap, useGSAP } from '../lib/gsap'
 import { Spotlight } from '../components/Spotlight'
 import { Magnetic } from '../components/Magnetic'
+import { WarpCarousel } from '../components/WarpCarousel'
+import type { WarpApi, WarpCard } from '../types/warp'
 import { experience, profile, projects, services, socials, stack, stats } from '../data/content'
 
 const Head = ({ n, t }: { n: string; t: string }) => (
   <h2 data-reveal className="label !text-accent-text mb-12">{n} / {t}</h2>
 )
 
-const logos = Object.entries(import.meta.glob<string>('../assets/logos/*.svg', { eager: true, query: '?url', import: 'default' }))
+// Built once at module scope so the carousel effect never re-runs.
+const cards: WarpCard[] = projects.map((p, i) => ({
+  title: p.title,
+  value: String(i + 1).padStart(2, '0'),
+  unit: p.year,
+  footer: p.category,
+  detail: (['ring', 'wave', 'cross', 'slider'] as const)[i % 4],
+  numeral: ['#f1f3e9', '#c5fa76'],
+  accent: '#c5fa76',
+  glow: '#68845f',
+  labels: p.stack.slice(0, 3),
+  mesh: ['#343b35', '#222722', '#363b36', '#202420', '#171b17'],
+}))
 
-export function Marquee() {
-  const row = (rev: boolean) => (
-    <div className="fade-x overflow-hidden" aria-hidden="true">
-      <div className={`marq ${rev ? 'rev' : ''}`}>
-        {[...logos, ...logos].map(([k, u], i) => (
-          <span key={`${k}${i}`} className="logo" style={{ maskImage: `url(${u})`, WebkitMaskImage: `url(${u})` }} />
-        ))}
-      </div>
-    </div>
-  )
+export function Skills() {
   return (
-    <section aria-label="tools i use" className="py-16 border-y border-line flex flex-col gap-8">
-      <p className="sr-only">{stack.join(', ')}</p>
-      {row(false)}{row(true)}
+    <section aria-labelledby="skills-heading" className="border-y border-line py-12">
+      <div className="shell">
+        <h2 id="skills-heading" className="label mb-5 !text-accent-text">Tools I use</h2>
+        <ul className="flex list-none flex-wrap gap-x-6 gap-y-3 font-mono text-sm">
+          {stack.map(skill => <li key={skill}>{skill}</li>)}
+        </ul>
+      </div>
     </section>
   )
 }
 
 export function About() {
+  const ref = useRef<HTMLElement>(null)
+  useGSAP(() => {
+    const media = gsap.matchMedia()
+    media.add({ motion: '(prefers-reduced-motion: no-preference)', wide: '(min-width: 768px)' }, context => {
+      if (!context.conditions?.motion) return
+      const travel = context.conditions.wide ? 64 : 24
+      const timeline = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: ref.current, start: 'top bottom', end: 'bottom top', scrub: .45 },
+      })
+      timeline.fromTo('.about-copy', { y: travel }, { y: -travel / 2, duration: 1 }, 0)
+        .fromTo('.about-stats', { y: travel * 1.4 }, { y: -travel, duration: 1 }, 0)
+        .from('.about-line', { opacity: .65, stagger: .065, duration: .22 }, 0)
+    }, ref)
+    return () => media.revert()
+  }, { scope: ref })
   return (
-    <section id="about" className="shell py-32 grid md:grid-cols-2 gap-16">
-      <div>
-        <Head n="01" t="about" />
-        {profile.bio.map(l => <p key={l} data-reveal className="text-2xl leading-snug mb-4 max-w-[34ch]">{l}</p>)}
+    <section ref={ref} id="about" className="shell scroll-mt-24 py-32 grid md:grid-cols-2 gap-16">
+      <div className="about-copy">
+        <h2 className="label !text-accent-text mb-12">01 / about</h2>
+        {profile.bio.map(l => <p key={l} className="about-line text-2xl leading-snug mb-4 max-w-[34ch]">{l}</p>)}
       </div>
-      <dl className="grid grid-cols-2 border border-line self-start mt-10 md:mt-0">
+      <dl className="about-stats grid grid-cols-2 border border-line self-start mt-10 md:mt-0">
         {stats.map(s => (
           <div key={s.label} className="p-8 border border-line -m-px">
             <dd data-count={s.value} className="font-mono text-6xl">{s.value}{s.suffix}</dd>
@@ -51,7 +76,7 @@ export function About() {
 export function Services() {
   return (
     <section className="shell py-32">
-      <Head n="02" t="what i do" />
+      <Head n="03" t="what i do" />
       <div className="grid md:grid-cols-2 gap-px">
         {services.map((s, i) => (
           <Spotlight as="article" key={s.title} data-reveal className="card p-8 min-h-[280px] flex flex-col justify-between relative">
@@ -70,38 +95,52 @@ export function Services() {
 }
 
 export function Work() {
-  const sec = useRef<HTMLElement>(null)
-  const track = useRef<HTMLDivElement>(null)
-  useGSAP(() => {
-    const mm = gsap.matchMedia()
-    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
-      const dist = () => (track.current?.scrollWidth ?? 0) - window.innerWidth
-      gsap.to(track.current, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec.current, pin: true, scrub: 0.6, end: () => `+=${dist()}`, invalidateOnRefresh: true } })
-    })
-  }, { scope: sec })
+  const [active, setActive] = useState(0)
+  const [api, setApi] = useState<WarpApi | null>(null)
+  const p = projects[active]
+  function select(index: number) {
+    const next = (index + projects.length) % projects.length
+    if (api) api.goTo(next)
+    else setActive(next)
+  }
   return (
-    <section ref={sec} id="work" className="md:h-screen md:flex md:flex-col md:justify-center overflow-hidden py-24 md:py-0" aria-label="selected work">
-      <div className="shell w-full"><Head n="03" t="selected work" /></div>
-      <div ref={track} className="flex flex-col md:flex-row gap-8 px-[5vw] md:w-max">
-        {projects.map((p, i) => (
-          <Spotlight as="article" key={p.title} className="md:w-[62vw] md:max-w-[900px] border border-line p-6 md:p-8 bg-bg-elev/0">
-            <div className="flex justify-between items-baseline">
-              <span className="font-mono text-6xl text-muted">0{i + 1}</span>
-              <span className="label">{p.category} · {p.year}</span>
-            </div>
-            <div className="mt-6 border border-line overflow-hidden group" aria-hidden="true">
-              <div className="h-6 border-b border-line flex items-center gap-1.5 px-3">{[0, 1, 2].map(d => <i key={d} className="size-1.5 rounded-full bg-line" />)}</div>
-              <div className="h-48 md:h-[28vh] bg-gradient-to-br from-elev to-bg grid place-items-center text-4xl tracking-tight transition-transform duration-500 group-hover:scale-[1.04]">{p.title}</div>
-            </div>
-            <h3 className="text-3xl font-medium mt-6 tracking-tight">{p.title}</h3>
-            <p className="text-muted mt-2">{p.outcome}</p>
-            <ul className="flex flex-wrap gap-2 mt-4">{p.stack.map(t => <li key={t} className="label border border-line rounded-full px-3 py-1">{t}</li>)}</ul>
-            <div className="flex gap-6 mt-6 label !text-text">
-              <a href={p.live} className="inline-flex items-center gap-1 hover:text-accent-text" aria-label={`${p.title} live site`}>live <ArrowUpRight size={14} /></a>
-              <a href={p.repo} className="inline-flex items-center gap-1 hover:text-accent-text" aria-label={`${p.title} repository`}>repo <ArrowUpRight size={14} /></a>
-            </div>
-          </Spotlight>
-        ))}
+    <section id="work" className="shell scroll-mt-24 py-24 md:py-32" aria-label="selected work">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="mb-10">
+          <p className="label mb-3">02 / project directory</p>
+          <h2 className="text-5xl font-medium tracking-tight md:text-7xl">Selected work<span className="text-accent">.</span></h2>
+        </div>
+        <div className="mb-12 flex items-center gap-2">
+          <span className="label mr-3 hidden sm:block">Browse projects</span>
+          <button type="button" onClick={() => select(active - 1)} aria-label="previous project" className="hairline grid size-10 place-items-center hover:text-accent-text"><ArrowLeft size={16} aria-hidden="true" /></button>
+          <button type="button" onClick={() => select(active + 1)} aria-label="next project" className="hairline grid size-10 place-items-center hover:text-accent-text"><ArrowRight size={16} aria-hidden="true" /></button>
+        </div>
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
+        <div key={p.title} className="swap-in">
+          <div className="flex items-baseline gap-4 font-mono">
+            <span className="text-6xl leading-none">{String(active + 1).padStart(2, '0')}</span>
+            <span className="label">/ {String(projects.length).padStart(2, '0')}</span>
+          </div>
+          <h3 className="mt-8 text-4xl font-medium tracking-tight md:text-5xl">{p.title}</h3>
+          <p className="label mt-3">{p.category} · {p.year}</p>
+          <p className="mt-6 max-w-[36ch] text-lg leading-snug text-muted">{p.outcome}</p>
+          <ul className="mt-6 flex flex-wrap gap-2">{p.stack.map(t => <li key={t} className="label border border-line rounded-full px-3 py-1">{t}</li>)}</ul>
+          <div className="label mt-8 flex gap-6 !text-text">
+            {p.live && <a href={p.live} className="inline-flex items-center gap-1 hover:text-accent-text" aria-label={`${p.title} live site`}>live <ArrowUpRight size={14} /></a>}
+            {p.repo && <a href={p.repo} className="inline-flex items-center gap-1 hover:text-accent-text" aria-label={`${p.title} repository`}>repo <ArrowUpRight size={14} /></a>}
+          </div>
+        </div>
+
+        <figure className="specimen project-viewer">
+          <figcaption className="instrument-bar"><span>Fig. 02 / Project archive</span><span>AF—02</span></figcaption>
+          <WarpCarousel cards={cards} onChange={setActive} onApi={setApi} ariaLabel="selected projects" />
+          <div className="instrument-bar"><span>{p.category}</span><span className="text-accent">Record {cards[active].value} / {String(cards.length).padStart(2, '0')}</span></div>
+        </figure>
+      </div>
+      <div className="project-index" role="group" aria-label="Choose a project">
+        {projects.map((project, i) => <button type="button" key={project.title} aria-pressed={active === i} onClick={() => select(i)}>{project.title}</button>)}
       </div>
     </section>
   )
@@ -113,7 +152,7 @@ export function Experience() {
       <Head n="04" t="experience" />
       <ol className="relative border-l border-line ml-2">
         {experience.map(e => (
-          <li key={e.role} data-reveal className="pl-8 pb-14 relative grid md:grid-cols-[1fr_auto] gap-2">
+          <li key={e.company} data-reveal className="pl-8 pb-14 relative grid md:grid-cols-[1fr_auto] gap-2">
             <span className="absolute -left-[5px] top-2 size-[9px] rounded-full bg-accent" aria-hidden="true" />
             <div><h3 className="text-2xl font-medium">{e.role}, <span className="text-muted">{e.company}</span></h3><p className="text-muted mt-1">{e.impact}</p></div>
             <span className="font-mono text-sm text-muted">{e.years}</span>
@@ -126,7 +165,7 @@ export function Experience() {
 
 export function Contact() {
   return (
-    <section id="contact" className="shell pt-32 pb-10">
+    <section id="contact" className="shell scroll-mt-24 pt-32 pb-10">
       <Head n="05" t="contact" />
       <h2 data-reveal className="text-[clamp(40px,8.5vw,120px)] font-medium tracking-[-0.03em] leading-none">let&apos;s build something.</h2>
       <div className="mt-12"><Magnetic href={`mailto:${profile.email}`}>{profile.email}</Magnetic></div>

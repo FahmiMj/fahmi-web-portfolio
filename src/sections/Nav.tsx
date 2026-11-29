@@ -1,37 +1,62 @@
 import { useEffect, useState } from 'react'
-import { Menu, X } from 'lucide-react'
-import { LetterRoll } from '../components/LetterRoll'
-import { nav, profile } from '../data/content'
+import { Briefcase, Home, Mail, User } from 'lucide-react'
+import { TubelightNav, type NavItem } from '../components/TubelightNav'
+import { profile } from '../data/content'
+
+const items: NavItem[] = [
+  { name: 'home', href: '#top', icon: Home },
+  { name: 'about', href: '#about', icon: User },
+  { name: 'work', href: '#work', icon: Briefcase },
+  { name: 'contact', href: '#contact', icon: Mail },
+]
+
+const ids = items.map(i => i.href.slice(1))
+const nameById = new Map(items.map(i => [i.href.slice(1), i.name]))
 
 export function Nav() {
-  const [solid, setSolid] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState('home')
+
+  // scroll spy: the section whose top last crossed the upper third is the active one
   useEffect(() => {
-    const f = () => setSolid(window.scrollY > 40)
-    window.addEventListener('scroll', f, { passive: true })
-    return () => window.removeEventListener('scroll', f)
+    const els = ids
+      .map(id => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el))
+      .sort((a, b) => a.offsetTop - b.offsetTop)
+    if (!els.length) return
+    let raf = 0
+    const compute = () => {
+      raf = 0
+      const line = window.innerHeight * 0.4
+      let current = els[0].id
+      for (const el of els) if (el.getBoundingClientRect().top <= line) current = el.id
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) current = els[els.length - 1].id
+      setActive(nameById.get(current) ?? 'home')
+    }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(compute) }
+    compute()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(raf)
+    }
   }, [])
+
   return (
-    <header className={`fixed top-0 inset-x-0 z-50 transition-colors ${solid ? 'backdrop-blur-md bg-[color-mix(in_srgb,var(--bg)_60%,transparent)] border-b border-line' : ''}`}>
-      <nav aria-label="primary" className="shell flex items-center justify-between h-16">
-        <a href="#top" className="font-mono text-sm tracking-widest" aria-label="home">{profile.initials}</a>
-        <span className="label hidden md:flex items-center gap-2 ml-auto mr-12">
-          <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />{profile.availability}
-        </span>
-        <ul className="hidden md:flex gap-8 label !text-text">
-          {nav.map(([t, h]) => <li key={t}><a href={h}><LetterRoll text={t} /></a></li>)}
-        </ul>
-        <button className="md:hidden" aria-label={open ? 'close menu' : 'open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
-      </nav>
-      {open && (
-        <ul className="md:hidden fixed inset-0 top-16 bg-bg flex flex-col justify-center gap-6 shell">
-          {nav.map(([t, h], i) => (
-            <li key={t}><a href={h} onClick={() => setOpen(false)} style={{ animationDelay: `${i * 80}ms` }} className="text-5xl font-medium tracking-tight">{t}</a></li>
-          ))}
-        </ul>
-      )}
-    </header>
+    <>
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40">
+        <div className="shell flex items-center justify-between pt-6">
+          <a href="#top" className="pointer-events-auto flex h-11 items-center font-mono text-sm tracking-widest" aria-label="home">
+            {profile.initials}
+          </a>
+          <span className="label hidden h-11 items-center gap-2 lg:flex">
+            <span className="size-1.5 rounded-full bg-accent-text" aria-hidden="true" />
+            {profile.availability}
+          </span>
+        </div>
+      </header>
+      <TubelightNav items={items} active={active} onNavigate={setActive} />
+    </>
   )
 }

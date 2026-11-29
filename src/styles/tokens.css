@@ -12,14 +12,14 @@
 }
 
 :root {
-  --bg: #200e00;
-  --bg-elev: #2d0b01; /* derived: #5B0203 22% into bg */
-  --line: rgba(237, 231, 199, 0.12);
-  --text: #ede7c7;
-  --muted: #a89f86; /* derived: cream toward bg */
-  --accent: #8a0002;
-  --accent-text: #c07f6d; /* derived: accent 45% + text, for small text (contrast 4.5:1+) */
-  --accent-2: #5b0203;
+  --bg: #111511;
+  --bg-elev: #1e251e;
+  --line: #394238;
+  --text: #f1f3e9;
+  --muted: #abb5a5;
+  --accent: #c5fa76;
+  --accent-text: #c5fa76;
+  --accent-2: #68845f;
 
   --gutter: clamp(4vw, 5vw, 6vw);
   --shell: 1600px;
