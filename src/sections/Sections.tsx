@@ -1,11 +1,33 @@
-import { useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, FileCode2, Sparkles, Usb } from 'lucide-react'
 import { gsap, useGSAP } from '../lib/gsap'
 import { Spotlight } from '../components/Spotlight'
 import { Magnetic } from '../components/Magnetic'
+import { ToolDock, type DockItem } from '../components/ToolDock'
 import { WarpCarousel } from '../components/WarpCarousel'
 import type { WarpApi, WarpCard } from '../types/warp'
-import { experience, profile, projects, services, socials, stack, stats } from '../data/content'
+import { experience, profile, projects, services, socials, stats } from '../data/content'
+
+import cLogo from '../assets/logos/c.svg'
+import cppLogo from '../assets/logos/cplusplus.svg'
+import cssLogo from '../assets/logos/css.svg'
+import electronLogo from '../assets/logos/electron.svg'
+import fedoraLogo from '../assets/logos/fedora.svg'
+import gitLogo from '../assets/logos/git.svg'
+import bashLogo from '../assets/logos/gnubash.svg'
+import godotLogo from '../assets/logos/godotengine.svg'
+import htmlLogo from '../assets/logos/html5.svg'
+import hyprlandLogo from '../assets/logos/hyprland.svg'
+import javaLogo from '../assets/logos/java.svg'
+import jsLogo from '../assets/logos/javascript.svg'
+import linuxLogo from '../assets/logos/linux.svg'
+import luaLogo from '../assets/logos/lua.svg'
+import neovimLogo from '../assets/logos/neovim.svg'
+import pythonLogo from '../assets/logos/python.svg'
+import reactLogo from '../assets/logos/react.svg'
+import tailwindLogo from '../assets/logos/tailwindcss.svg'
+import tsLogo from '../assets/logos/typescript.svg'
+import viteLogo from '../assets/logos/vite.svg'
 
 const Head = ({ n, t }: { n: string; t: string }) => (
   <h2 data-reveal className="label !text-accent-text mb-12">{n} / {t}</h2>
@@ -25,15 +47,67 @@ const cards: WarpCard[] = projects.map((p, i) => ({
   mesh: ['#343b35', '#222722', '#363b36', '#202420', '#171b17'],
 }))
 
+const mark = (url: string) => <span className="tool-dock__mask" style={{ '--mark': `url("${url}")` } as CSSProperties} />
+
+const racks: { label: string; items: DockItem[] }[] = [
+  {
+    label: 'Languages',
+    items: [
+      { label: 'Python', icon: mark(pythonLogo) },
+      { label: 'TypeScript', icon: mark(tsLogo) },
+      { label: 'JavaScript', icon: mark(jsLogo) },
+      { label: 'C', icon: mark(cLogo) },
+      { label: 'C++', icon: mark(cppLogo) },
+      { label: 'Java', icon: mark(javaLogo) },
+      { label: 'Bash', icon: mark(bashLogo) },
+      { label: 'Lua', icon: mark(luaLogo) },
+      { label: 'GDScript', icon: <FileCode2 strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Web & apps',
+    items: [
+      { label: 'React', icon: mark(reactLogo) },
+      { label: 'Vite', icon: mark(viteLogo) },
+      { label: 'Tailwind', icon: mark(tailwindLogo) },
+      { label: 'GSAP', icon: <Sparkles strokeWidth={1.5} /> },
+      { label: 'HTML', icon: mark(htmlLogo) },
+      { label: 'CSS', icon: mark(cssLogo) },
+      { label: 'Electron', icon: mark(electronLogo) },
+      { label: 'WebHID', icon: <Usb strokeWidth={1.5} /> },
+    ],
+  },
+  {
+    label: 'Systems & tools',
+    items: [
+      { label: 'Git', icon: mark(gitLogo) },
+      { label: 'Linux', icon: mark(linuxLogo) },
+      { label: 'Fedora', icon: mark(fedoraLogo) },
+      { label: 'Hyprland', icon: mark(hyprlandLogo) },
+      { label: 'Neovim', icon: mark(neovimLogo) },
+      { label: 'Godot', icon: mark(godotLogo) },
+    ],
+  },
+]
+
+const moduleCount = racks.reduce((total, rack) => total + rack.items.length, 0)
+
 export function Skills() {
+  const [inspected, setInspected] = useState<string | null>(null)
   return (
-    <section aria-labelledby="skills-heading" className="border-y border-line py-12">
-      <div className="shell">
-        <h2 id="skills-heading" className="label mb-5 !text-accent-text">Tools I use</h2>
-        <ul className="flex list-none flex-wrap gap-x-6 gap-y-3 font-mono text-sm">
-          {stack.map(skill => <li key={skill}>{skill}</li>)}
-        </ul>
-      </div>
+    <section id="skills" className="shell skills">
+      <figure className="specimen toolbench">
+        <figcaption className="instrument-bar"><span>Fig. 02 / Toolchain</span><span>{moduleCount} modules</span></figcaption>
+        <div className="toolbench-stage">
+          {racks.map((rack, i) => (
+            <div className="toolbench-rack" key={rack.label}>
+              <p className="toolbench-rack__label"><span>Rack {String(i + 1).padStart(2, '0')}</span><strong>{rack.label}</strong></p>
+              <ToolDock items={rack.items} label={`${rack.label} skills`} onActive={setInspected} />
+            </div>
+          ))}
+        </div>
+        <div className="instrument-bar"><span>Hover a module to inspect</span><span aria-live="polite" className="text-accent">{inspected ?? 'Standby'}</span></div>
+      </figure>
     </section>
   )
 }
