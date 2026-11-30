@@ -113,7 +113,8 @@ a:hover .roll-c > span, a:focus-visible .roll-c > span, button:hover .roll-c > s
 .instrument-bar button { color:var(--accent); padding:.4rem; text-decoration:underline; text-underline-offset:.3em; }
 .instrument-stage { display:grid; place-items:center; height:clamp(15rem,27vw,29rem); color:var(--accent); border-block:1px solid var(--line); background:radial-gradient(ellipse,#50604c36,transparent 70%),repeating-linear-gradient(0deg,transparent 0 23px,#64766020 23px 24px),repeating-linear-gradient(90deg,#161d17 0 23px,#263026 23px 24px); }
 .sphere-portrait { position:relative; width:100%; height:100%; min-height:0; filter:grayscale(1); }
-.sphere-portrait canvas,.sphere-portrait img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.sphere-portrait canvas { position:absolute; inset:0; width:100%; height:100%; }
+.sphere-portrait__status { position:absolute; inset:auto; padding:.5rem .8rem; border:1px solid var(--line); border-radius:3px; font:500 .68rem/1.5 'Geist Mono',monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 
 /* toolbench: three racks of modules inside the same specimen frame */
 .skills { padding-block:clamp(3rem,6vw,6rem); }

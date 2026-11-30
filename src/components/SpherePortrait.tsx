@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import modelUrl from '../assets/portrait.bin?url'
-import fallbackUrl from '../assets/portrait-fallback.webp'
 
 // Each eight-byte record stores two half-pixel coordinates, depth, and sampled RGB.
 function unpackBust(buffer: ArrayBuffer) {
@@ -58,6 +57,7 @@ void main() {
 export function SpherePortrait({ still }: { still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
   const frozen = useRef(still)
   const center = useRef<() => void>()
   useEffect(() => { frozen.current = still; if (still) center.current?.() }, [still])
@@ -65,7 +65,7 @@ export function SpherePortrait({ still }: { still: boolean }) {
   useEffect(() => {
     const el = canvas.current!
     const gl = el.getContext('webgl', { alpha: true, antialias: true })
-    if (!gl) return
+    if (!gl) { setFailed(true); return }
     const controller = new AbortController()
     const program = gl.createProgram()!
     const buffer = gl.createBuffer()
@@ -137,7 +137,7 @@ export function SpherePortrait({ still }: { still: boolean }) {
     el.addEventListener('pointerleave', release, options)
     el.addEventListener('pointercancel', release, options)
     window.addEventListener('blur', release, options)
-    el.addEventListener('webglcontextlost', () => { count = 0; setReady(false) }, options)
+    el.addEventListener('webglcontextlost', () => { count = 0; setReady(false); setFailed(true) }, options)
     async function load() {
       const response = await fetch(modelUrl, options)
       if (!response.ok) return
@@ -157,7 +157,7 @@ export function SpherePortrait({ still }: { still: boolean }) {
       resize()
       setReady(true)
     }
-    load().catch(() => { if (!controller.signal.aborted) setReady(false) })
+    load().catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => {
       controller.abort(); observer.disconnect(); cancelAnimationFrame(frame)
       center.current = undefined
@@ -166,7 +166,8 @@ export function SpherePortrait({ still }: { still: boolean }) {
     }
   }, [])
   return <div className="sphere-portrait" role="img" aria-label="A monochrome portrait of Fahmi sculpted from tiny spheres">
-    {!ready && <img src={fallbackUrl} alt=""/>}
+    {failed && <span className="sphere-portrait__status">Portrait preview unavailable</span>}
+    {!ready && !failed && <span className="sphere-portrait__status">Rendering sphere portrait…</span>}
     <canvas ref={canvas} aria-hidden="true"/>
   </div>
 }
